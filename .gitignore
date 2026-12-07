@@ -10,16 +10,25 @@ __pycache__/
 dist/
 dist-ssr/
 build/
+.next/
 
 # Environment variables & secrets
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 backend/.env
 frontend/.env
 ai-service/.env
 
-# Logs & temporary files
+# Cache, logs, local DB & temporary files
+.cache/
+tmp/
+temp/
+*.tmp
+*.temp
+*.db
+*.sqlite
+*.sqlite3
 logs/
 *.log
 npm-debug.log*
