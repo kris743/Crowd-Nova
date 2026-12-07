@@ -38,6 +38,8 @@ pnpm-debug.log*
 # Uploaded media & weights cache
 uploads/
 backend/uploads/
+backend/protected_uploads/
+backend/data/
 ai-service/uploads/
 ai-service/weights/*.pth
 

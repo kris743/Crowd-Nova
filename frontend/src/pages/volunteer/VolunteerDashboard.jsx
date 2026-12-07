@@ -15,6 +15,7 @@ export default function VolunteerDashboard() {
 
   const [stats, setStats] = useState({ scans: 0, entries: 0, exits: 0, emergencies: 0 })
   const [recent, setRecent] = useState([])
+  const [assignedTasks, setAssignedTasks] = useState([])
   const [loading, setLoading] = useState(true)
   const [time, setTime] = useState(new Date())
 
@@ -53,6 +54,20 @@ export default function VolunteerDashboard() {
       ])
       setStats({ scans: scans || 0, entries: entries || 0, exits: exits || 0, emergencies: emergencies || 0 })
       setRecent(recentScans || [])
+
+      // Fetch ONLY emergency tasks assigned specifically to this volunteer
+      try {
+        const res = await fetch('http://localhost:8000/emergency/volunteer/assigned', {
+          headers: {
+            'x-portal-role': 'volunteer',
+            'x-volunteer-id': dutyInfo.id
+          }
+        })
+        if (res.ok) {
+          const d = await res.json()
+          setAssignedTasks(d.tasks || [])
+        }
+      } catch {}
     } catch (err) {
       console.warn('Volunteer data sync notice:', err)
     } finally {
@@ -66,8 +81,98 @@ export default function VolunteerDashboard() {
     return () => clearInterval(poll)
   }, [fetchData])
 
+  const updateTaskStatus = async (refId, status) => {
+    try {
+      const res = await fetch(`http://localhost:8000/emergency/volunteer/cases/${encodeURIComponent(refId)}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-portal-role': 'volunteer',
+          'x-volunteer-id': dutyInfo.id
+        },
+        body: JSON.stringify({ status })
+      })
+      if (res.ok) {
+        fetchData()
+      }
+    } catch {}
+  }
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
+      {/* ── Scoped Assigned Emergency Task Notifications (Only for this Volunteer) ── */}
+      {assignedTasks.length > 0 && (
+        <div style={{
+          background: isDark ? 'rgba(234,88,12,0.14)' : '#FFF7ED',
+          border: `1.5px solid ${isDark ? 'rgba(234,88,12,0.5)' : '#FDBA74'}`,
+          borderRadius: '16px', padding: '18px 20px',
+          display: 'flex', flexDirection: 'column', gap: '12px'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#EA580C', fontWeight: 900, fontSize: '13.5px' }}>
+            <AlertTriangle size={18} />
+            <span>
+              {isHindi
+                ? `आपको आवंटित आपातकालीन कार्य (${assignedTasks.length})`
+                : `Assigned Emergency Dispatch (${assignedTasks.length})`}
+            </span>
+          </div>
+          {assignedTasks.map(task => (
+            <div key={task.reference_id} style={{
+              background: isDark ? '#111C2E' : '#FFFFFF',
+              border: `1px solid ${isDark ? '#29374B' : '#FED7AA'}`,
+              borderRadius: '12px', padding: '14px',
+              display: 'flex', flexDirection: 'column', gap: '6px'
+            }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
+                <span style={{ fontSize: '12px', fontWeight: 900, fontFamily: 'monospace', color: '#EA580C' }}>
+                  {task.reference_id} · {task.type}
+                </span>
+                <span style={{ fontSize: '10.5px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', background: 'rgba(37,99,235,0.12)', color: '#2563EB' }}>
+                  {task.status}
+                </span>
+              </div>
+              {task.missing_person_name && (
+                <div style={{ fontSize: '13px', fontWeight: 700, color: isDark ? '#F1F5F9' : '#142B4A' }}>
+                  {isHindi ? 'व्यक्ति:' : 'Person:'} {task.missing_person_name}{task.age ? ` (${task.age})` : ''}
+                </div>
+              )}
+              <div style={{ fontSize: '12.5px', color: isDark ? '#CBD5E1' : '#334155' }}>
+                📍 {task.last_seen_location}{task.last_seen_datetime ? ` · ${task.last_seen_datetime}` : ''}
+              </div>
+              <div style={{ fontSize: '12px', color: isDark ? '#94A3B8' : '#64748B' }}>
+                {task.description}
+              </div>
+              {task.status !== 'RESOLVED' && (
+                <div style={{ display: 'flex', gap: '8px', marginTop: '6px', flexWrap: 'wrap' }}>
+                  {task.status !== 'INVESTIGATING' && (
+                    <button
+                      type="button"
+                      onClick={() => updateTaskStatus(task.reference_id, 'INVESTIGATING')}
+                      style={{
+                        padding: '6px 12px', borderRadius: '8px', fontSize: '11.5px', fontWeight: 700,
+                        background: '#2563EB', color: '#FFFFFF', border: 'none', cursor: 'pointer'
+                      }}
+                    >
+                      {isHindi ? 'जांच शुरू करें' : 'Mark Investigating'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => updateTaskStatus(task.reference_id, 'RESOLVED')}
+                    style={{
+                      padding: '6px 12px', borderRadius: '8px', fontSize: '11.5px', fontWeight: 700,
+                      background: '#16A34A', color: '#FFFFFF', border: 'none', cursor: 'pointer'
+                    }}
+                  >
+                    {isHindi ? 'समाधान रिपोर्ट करें' : 'Mark Resolved'}
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* ── Top Duty Header ── */}
       <div style={{
         display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start',

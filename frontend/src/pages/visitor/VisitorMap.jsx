@@ -285,73 +285,82 @@ export default function VisitorMap() {
   const routingEngine = routeData?.engine ?? 'OSRM Pedestrian Engine'
   const isSimulated = routeData?.is_simulated ?? false
 
-  // Create custom category-specific Leaflet markers
-  const createMarkerIcon = (loc, isSelected) => {
-    let iconEmoji = '📍'
-    let bgColor = '#2563EB'
-
-    switch (loc.category) {
-      case 'ghats':
-        iconEmoji = '🌊'
-        bgColor = '#0284C7'
-        break
-      case 'temples':
-        iconEmoji = '🛕'
-        bgColor = '#D97706'
-        break
-      case 'gates':
-        iconEmoji = '🚪'
-        bgColor = '#2563EB'
-        break
-      case 'transit':
-        iconEmoji = '🅿️'
-        bgColor = '#475569'
-        break
-      case 'medical':
-        iconEmoji = '🏥'
-        bgColor = '#DC2626'
-        break
-      case 'police':
-        iconEmoji = '👮'
-        bgColor = '#142B4A'
-        break
-      case 'facilities':
-        iconEmoji = '💧'
-        bgColor = '#0D9488'
-        break
-      case 'volunteerPoints':
-        iconEmoji = '🦺'
-        bgColor = '#16A34A'
-        break
-      case 'evacuation':
-        iconEmoji = '🛡️'
-        bgColor = '#EA580C'
-        break
-      default:
-        iconEmoji = '📍'
-        bgColor = '#2563EB'
+  // Unified Category Visual Metadata (consistent SVG icons, colors, and legend)
+  const CATEGORY_META = {
+    ghats: {
+      color: '#0284C7',
+      label: t('map.ghats'),
+      svg: '<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>'
+    },
+    temples: {
+      color: '#D97706',
+      label: t('map.temples'),
+      svg: '<path d="M12 2v3"/><path d="M7 9l5-4 5 4"/><path d="M5 21V11h14v10"/><path d="M9 21v-5a3 3 0 0 1 6 0v5"/><path d="M3 21h18"/>'
+    },
+    gates: {
+      color: '#2563EB',
+      label: t('map.gates'),
+      svg: '<path d="M4 21V7a8 8 0 0 1 16 0v14"/><path d="M9 21v-8a3 3 0 0 1 6 0v8"/><path d="M2 21h20"/>'
+    },
+    transit: {
+      color: '#475569',
+      label: t('map.transit'),
+      svg: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/>'
+    },
+    medical: {
+      color: '#DC2626',
+      label: t('map.medical'),
+      svg: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8"/><path d="M8 12h8"/>'
+    },
+    police: {
+      color: '#1E3A8A',
+      label: t('map.police'),
+      svg: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>'
+    },
+    facilities: {
+      color: '#0D9488',
+      label: t('map.facilities'),
+      svg: '<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>'
+    },
+    volunteerPoints: {
+      color: '#16A34A',
+      label: t('map.volunteerPoints'),
+      svg: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M17 11l2 2 4-4"/>'
+    },
+    evacuation: {
+      color: '#EA580C',
+      label: t('map.evacuation'),
+      svg: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/>'
     }
+  }
 
-    const borderColor = isSelected ? '#FBBF24' : '#FFFFFF'
+  // Create modern vector SVG Leaflet markers with consistent hierarchy & dark/light contrast
+  const createMarkerIcon = (loc, isSelected) => {
+    const meta = CATEGORY_META[loc.category] || { color: '#2563EB', svg: '<circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 0 0-8 8c0 5 8 12 8 12s8-7 8-12a8 8 0 0 0-8-8z"/>' }
+    const size = isSelected ? 40 : 32
+    const borderColor = isSelected ? '#FACC15' : '#FFFFFF'
+    const ringBg = isDark ? '#0F172A' : '#FFFFFF'
 
     return L.divIcon({
       className: 'custom-leaflet-marker',
       html: `
-        <div style="
-          width: 34px; height: 34px; border-radius: 50%;
-          background: ${bgColor}; border: 3px solid ${borderColor};
+        <div class="cn-map-pin ${isSelected ? 'cn-map-pin-selected' : ''}" style="
+          width: ${size}px; height: ${size}px; border-radius: 50%;
+          background: ${meta.color};
+          border: ${isSelected ? '3px' : '2.5px'} solid ${borderColor};
+          outline: 2px solid ${ringBg};
           display: flex; align-items: center; justify-content: center;
-          color: white; font-weight: 800; font-size: 14px;
-          box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-          transform: ${isSelected ? 'scale(1.28)' : 'scale(1)'};
-          transition: transform 0.2s ease;
+          color: #FFFFFF;
+          box-shadow: 0 4px 12px rgba(15,23,42,0.32);
         ">
-          ${iconEmoji}
+          <svg width="${isSelected ? 20 : 16}" height="${isSelected ? 20 : 16}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            ${meta.svg}
+          </svg>
         </div>
       `,
-      iconSize: [34, 34],
-      iconAnchor: [17, 17],
-      popupAnchor: [0, -20]
+      iconSize: [size, size],
+      iconAnchor: [size / 2, size / 2],
+      popupAnchor: [0, -(size / 2 + 4)]
     })
   }
 
@@ -586,6 +595,10 @@ export default function VisitorMap() {
             {/* Simhastha POI Markers */}
             {filteredLocations.map(loc => {
               const isSelected = selectedDestination?.id === loc.id
+              const catMeta = CATEGORY_META[loc.category] || { color: '#2563EB', label: loc.category }
+              const gpsDistKm = gpsStatus === 'granted' && userLocation
+                ? calculateDistanceKm(userLocation.lat, userLocation.lng, loc.lat, loc.lng)
+                : null
               return (
                 <Marker
                   key={loc.id}
@@ -599,22 +612,45 @@ export default function VisitorMap() {
                   }}
                 >
                   <Popup>
-                    <div style={{ minWidth: '190px', padding: '4px' }}>
-                      <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A' }}>
+                    <div style={{ minWidth: '220px', padding: '4px', fontFamily: 'Inter, sans-serif' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginBottom: '4px' }}>
+                        <span style={{
+                          fontSize: '10px', fontWeight: 800, padding: '2px 7px', borderRadius: '999px',
+                          background: `${catMeta.color}1A`, color: catMeta.color, textTransform: 'uppercase'
+                        }}>
+                          {catMeta.label}
+                        </span>
+                        {loc.verified && (
+                          <span style={{ fontSize: '10px', fontWeight: 700, color: '#16A34A' }}>
+                            ✓ {t('common.verified')}
+                          </span>
+                        )}
+                      </div>
+
+                      <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#0F172A', lineHeight: 1.25 }}>
                         {isHindi ? (loc.nameHi || loc.name) : loc.name}
                       </div>
-                      <div style={{ fontSize: '11px', color: '#64748B', margin: '3px 0 6px', lineHeight: 1.3 }}>
+                      <div style={{ fontSize: '11px', color: '#475569', margin: '4px 0 8px', lineHeight: 1.35 }}>
                         {isHindi ? (loc.descHi || loc.desc) : loc.desc}
                       </div>
 
                       <div style={{
-                        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                        fontSize: '11px', fontWeight: 700, padding: '4px 0', borderTop: '1px solid #E2E8F0'
+                        display: 'flex', flexDirection: 'column', gap: '4px',
+                        fontSize: '11px', padding: '6px 8px', borderRadius: '8px',
+                        background: '#F8FAFC', border: '1px solid #E2E8F0'
                       }}>
-                        <span>{t('sources.historical')}:</span>
-                        <span style={{ color: '#0D9488', fontWeight: 800 }}>
-                          {loc.historicalPeakDensity || '60%'}
-                        </span>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span style={{ color: '#64748B', fontWeight: 600 }}>{t('sources.historical')}:</span>
+                          <span style={{ color: '#0D9488', fontWeight: 800 }}>
+                            {loc.historicalPeakDensity || (isHindi ? 'उपलब्ध नहीं' : 'N/A')}
+                          </span>
+                        </div>
+                        {gpsDistKm !== null && (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <span style={{ color: '#64748B', fontWeight: 600 }}>{isHindi ? 'आपकी दूरी (GPS):' : 'GPS Distance:'}</span>
+                            <span style={{ color: '#2563EB', fontWeight: 800 }}>{gpsDistKm} km</span>
+                          </div>
+                        )}
                       </div>
 
                       <button
@@ -624,9 +660,9 @@ export default function VisitorMap() {
                           toast.success(`${isHindi ? 'गंतव्य चुना गया: ' : 'Destination: '}${isHindi ? loc.nameHi : loc.name}`)
                         }}
                         style={{
-                          width: '100%', marginTop: '6px', padding: '6px 10px',
+                          width: '100%', marginTop: '8px', padding: '7px 10px',
                           background: '#2563EB', color: '#FFF', border: 'none',
-                          borderRadius: '6px', fontSize: '11px', fontWeight: 700, cursor: 'pointer'
+                          borderRadius: '7px', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer'
                         }}
                       >
                         {t('map.directions')}
@@ -702,12 +738,61 @@ export default function VisitorMap() {
             border: `1px solid ${isDark ? '#29374B' : '#E2E8F0'}`,
             fontSize: '11px', fontWeight: 700,
             color: isDark ? '#F1F5F9' : '#334155',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.1)', display: 'flex', alignItems: 'center', gap: '8px'
+            boxShadow: '0 4px 12px rgba(0,0,0,0.1)', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap'
           }}>
             <span>{filteredLocations.length} {isHindi ? 'प्रमाणित स्थल' : 'Verified Locations'}</span>
             <span>·</span>
             <span style={{ color: '#16A34A' }}>
               ● {routingEngine}
+            </span>
+          </div>
+        </div>
+
+        {/* Clean Responsive Map Legend Bar (spans full map column width on desktop) */}
+        <div style={{
+          gridColumn: '1 / -1',
+          background: isDark ? '#111C2E' : '#FFFFFF',
+          border: `1px solid ${isDark ? '#29374B' : '#E2E8F0'}`,
+          borderRadius: '16px', padding: '12px 16px',
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          flexWrap: 'wrap', gap: '12px', order: 3
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '11px', fontWeight: 800, color: isDark ? '#94A3B8' : '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              {isHindi ? 'मानचित्र संकेत:' : 'Map Legend:'}
+            </span>
+            {Object.entries(CATEGORY_META).map(([key, meta]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setSelectedCategory(prev => prev === key ? 'all' : key)}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: '6px',
+                  padding: '4px 9px', borderRadius: '999px', fontSize: '11px', fontWeight: 600,
+                  cursor: 'pointer',
+                  background: selectedCategory === key ? `${meta.color}22` : (isDark ? '#17243A' : '#F8FAFC'),
+                  color: isDark ? '#E2E8F0' : '#334155',
+                  border: `1px solid ${selectedCategory === key ? meta.color : (isDark ? '#29374B' : '#E2E8F0')}`
+                }}
+              >
+                <span style={{ width: '9px', height: '9px', borderRadius: '50%', background: meta.color, display: 'inline-block', flexShrink: 0 }} />
+                <span>{meta.label}</span>
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '11px', fontWeight: 600, color: isDark ? '#A7B3C5' : '#475569', flexWrap: 'wrap' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+              <span style={{ width: '16px', height: '3px', background: '#2563EB', borderRadius: '2px', display: 'inline-block' }} />
+              {t('map.normalRoute')}
+            </span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+              <span style={{ width: '16px', height: '3px', background: '#0D9488', borderRadius: '2px', display: 'inline-block' }} />
+              {t('map.alternativeRoute')}
+            </span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+              <span style={{ width: '16px', borderTop: '2px dashed #F97316', display: 'inline-block' }} />
+              {isHindi ? 'यात्रा पथ' : 'Yatra Plan'}
             </span>
           </div>
         </div>
@@ -912,7 +997,7 @@ export default function VisitorMap() {
                 </div>
               </div>
 
-              {/* Verified Metrics: Capacity & Historical Intensity */}
+              {/* Verified Metrics: Capacity, Usual Rush & GPS Distance */}
               <div style={{
                 display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px',
                 marginTop: '14px', padding: '12px',
@@ -929,12 +1014,22 @@ export default function VisitorMap() {
                 </div>
                 <div>
                   <div style={{ fontSize: '11px', color: isDark ? '#A7B3C5' : '#64748B', fontWeight: 600 }}>
-                    {isHindi ? 'सामान्यतः भीड़ (इस समय)' : 'Usual Peak Rush'}
+                    {isHindi ? 'सामान्यतः भीड़ (स्रोत)' : 'Usual Rush (Source)'}
                   </div>
                   <div style={{ fontSize: '15px', fontWeight: 800, color: '#0D9488', marginTop: '2px' }}>
-                    {selectedDestination.historicalPeakDensity || '60%'}
+                    {selectedDestination.historicalPeakDensity || '60%'} · <span style={{ fontSize: '11px', fontWeight: 700 }}>{t('sources.historical')}</span>
                   </div>
                 </div>
+                {gpsStatus === 'granted' && userLocation && (
+                  <div style={{ gridColumn: '1 / -1', paddingTop: '6px', borderTop: `1px solid ${isDark ? '#29374B' : '#E2E8F0'}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: '11px', color: isDark ? '#A7B3C5' : '#64748B', fontWeight: 600 }}>
+                      {isHindi ? 'आपकी वर्तमान जीपीएस दूरी:' : 'Distance from Your GPS:'}
+                    </span>
+                    <span style={{ fontSize: '13px', fontWeight: 800, color: '#2563EB' }}>
+                      {calculateDistanceKm(userLocation.lat, userLocation.lng, selectedDestination.lat, selectedDestination.lng)} km
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Historical Empirical Insight */}

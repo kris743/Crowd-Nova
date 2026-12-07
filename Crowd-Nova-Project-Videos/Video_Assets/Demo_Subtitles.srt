@@ -1,0 +1,31 @@
+1
+00:00:00,000 --> 00:00:12,000
+Introducing Crowd Nova, an AI-powered integrated crowd management and pilgrim assistance platform designed to support safer and smarter Simhastha management.
+
+2
+00:00:12,500 --> 00:00:55,000
+Starting on the Crowd Nova homepage, visitors can switch seamlessly between English and Hindi, toggle Light and Dark themes, sign in via email or Google OAuth, or enter Pilgrim Guest Mode without credentials.
+
+3
+00:00:55,500 --> 00:01:45,000
+In the Smart GIS Map, pilgrims explore verified Ujjain ghats, temples, medical posts, and water kiosks with clean vector category markers, optional GPS distance, OSRM pedestrian routing, and a 1-click Visit Planner.
+
+4
+00:01:45,500 --> 00:02:30,000
+Through Visitor Registration, pilgrims generate a unique digital QR pass with family linking. At checkpoints, volunteers scan the QR code to record ENTRY and EXIT logs with a 5-minute duplicate-scan guard.
+
+5
+00:02:30,500 --> 00:03:20,000
+Logging into the Admin Command Centre reveals live KPIs, camera network management, configurable zone capacity thresholds, and real-time emergency incident tracking.
+
+6
+00:03:20,500 --> 00:04:15,000
+In AI Crowd Monitoring, we activate live webcam detection with the 1-person demo preset. YOLO11 draws live bounding boxes and IDs, increments the person count, and triggers the threshold alert state machine.
+
+7
+00:04:15,500 --> 00:04:55,000
+In the Volunteer Portal, field staff view their assigned zone, scan QR passes, and receive only emergency tasks explicitly assigned to them—protecting visitor privacy.
+
+8
+00:04:55,500 --> 00:05:10,000
+CROWD NOVA – Smarter Navigation. Safer Crowds. Better Simhastha.

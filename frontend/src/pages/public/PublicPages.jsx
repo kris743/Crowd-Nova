@@ -521,13 +521,13 @@ export function ContactPage() {
         </div>
         <div style={{ background: tm.card, border: `1px solid ${tm.border}`, borderRadius: '16px', padding: '24px', textAlign: 'center' }}>
           <div style={{ fontSize: '32px', marginBottom: '8px' }}>📞</div>
-          <h3 style={{ fontSize: '16px', fontWeight: 700, color: tm.text }}>{isHindi ? "टोल-फ्री हेल्पलाइन" : "24/7 Helpline"}</h3>
-          <p style={{ fontSize: '16px', fontWeight: 800, color: '#2563EB', marginTop: '6px' }}>1800-233-0000</p>
+          <h3 style={{ fontSize: '16px', fontWeight: 700, color: tm.text }}>{isHindi ? "सहायता फ़ोन" : "Support Phone"}</h3>
+          <a href="tel:7987368044" style={{ display: 'inline-block', fontSize: '16px', fontWeight: 800, color: '#2563EB', marginTop: '6px', textDecoration: 'none' }}>7987368044</a>
         </div>
         <div style={{ background: tm.card, border: `1px solid ${tm.border}`, borderRadius: '16px', padding: '24px', textAlign: 'center' }}>
           <div style={{ fontSize: '32px', marginBottom: '8px' }}>✉️</div>
           <h3 style={{ fontSize: '16px', fontWeight: 700, color: tm.text }}>{isHindi ? "आधिकारिक ईमेल" : "Support Email"}</h3>
-          <p style={{ fontSize: '13px', color: tm.textMuted, marginTop: '6px' }}>helpdesk@simhastha2028.gov.in</p>
+          <a href="mailto:workkris03@gmail.com" style={{ display: 'inline-block', fontSize: '13.5px', fontWeight: 700, color: '#2563EB', marginTop: '6px', textDecoration: 'none', wordBreak: 'break-word' }}>workkris03@gmail.com</a>
         </div>
       </div>
 

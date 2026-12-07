@@ -248,7 +248,7 @@ export default function LandingPage() {
             }}>
             <Zap size={14} color='#2563EB' />
             <span style={{ fontSize: '12px', fontWeight: 700, color: '#2563EB', letterSpacing: '0.04em' }}>
-              {isHindi ? 'एआई-संचालित महाकुंभ सुरक्षा मंच · सिंहस्थ 2028' : 'AI-Powered Smart Platform · Simhastha 2028'}
+              {isHindi ? 'CROWD NOVA · एआई-संचालित भीड़ सुरक्षा मंच' : 'CROWD NOVA · AI-Powered Crowd Platform'}
             </span>
           </motion.div>
 

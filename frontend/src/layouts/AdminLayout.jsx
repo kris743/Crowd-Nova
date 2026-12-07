@@ -1,5 +1,5 @@
 import { NavLink, useNavigate, useLocation } from 'react-router-dom'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { useTheme } from '../contexts/ThemeContext'
 import { useLanguage } from '../contexts/LanguageContext'
@@ -8,7 +8,7 @@ import {
   LayoutDashboard, Users, QrCode, Brain, Search,
   AlertTriangle, Ambulance, UserCheck, Map, BarChart3,
   Bell, Settings, ChevronRight, LogOut, Sprout, Zap, Camera,
-  ExternalLink, Clock, Sun, Moon, Calendar
+  ExternalLink, Clock, Sun, Moon, Calendar, Phone, MapPin, X, ShieldAlert
 } from 'lucide-react'
 
 export default function AdminLayout({ children }) {
@@ -17,6 +17,85 @@ export default function AdminLayout({ children }) {
   const { theme, setTheme, isDark, isLight, tokens: t } = useTheme()
   const { t: tr, isHindi } = useLanguage()
   const [time, setTime] = useState(new Date())
+  const [highPriorityPopup, setHighPriorityPopup] = useState(null)
+  const [pendingCasesCount, setPendingCasesCount] = useState(0)
+
+  const seenIdsRef = useRef(new Set(
+    (() => {
+      try {
+        return JSON.parse(localStorage.getItem('crowdnova_seen_mp_popups') || '[]')
+      } catch {
+        return []
+      }
+    })()
+  ))
+
+  const markPopupSeen = useCallback((refId) => {
+    if (!refId) return
+    seenIdsRef.current.add(refId)
+    try {
+      localStorage.setItem('crowdnova_seen_mp_popups', JSON.stringify(Array.from(seenIdsRef.current)))
+    } catch {}
+  }, [])
+
+  const syncPendingComplaints = useCallback(async () => {
+    try {
+      const res = await fetch('http://localhost:8000/emergency/admin/cases', {
+        headers: { 'x-portal-role': 'admin' }
+      })
+      if (!res.ok) return
+      const data = await res.json()
+      const allCases = data.cases || []
+      const pending = allCases.filter(c => c.status === 'NEW' || c.status === 'ACKNOWLEDGED')
+      setPendingCasesCount(pending.length)
+
+      const unshownHighPriority = (data.pendingHighPriority || []).find(
+        c => c.reference_id && !seenIdsRef.current.has(c.reference_id)
+      )
+      if (unshownHighPriority) {
+        markPopupSeen(unshownHighPriority.reference_id)
+        setHighPriorityPopup(unshownHighPriority)
+      }
+    } catch {}
+  }, [markPopupSeen])
+
+  useEffect(() => {
+    syncPendingComplaints()
+    const poll = setInterval(syncPendingComplaints, 5000)
+
+    const channel = supabase
+      .channel('admin-emergencies-realtime')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'emergencies' },
+        (payload) => {
+          if (payload?.new?.emergency_type === 'missing' || payload?.new?.emergency_type === 'missing_person') {
+            syncPendingComplaints()
+          }
+        }
+      )
+      .subscribe()
+
+    return () => {
+      clearInterval(poll)
+      supabase.removeChannel(channel)
+    }
+  }, [syncPendingComplaints])
+
+  const handleAcknowledgePopup = async (refId) => {
+    try {
+      await fetch(`http://localhost:8000/emergency/admin/cases/${encodeURIComponent(refId)}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-portal-role': 'admin'
+        },
+        body: JSON.stringify({ status: 'ACKNOWLEDGED', admin_name: 'Command Admin' })
+      })
+      syncPendingComplaints()
+    } catch {}
+    setHighPriorityPopup(null)
+  }
 
   const NAV = [
     { section: isHindi ? 'सिंहावलोकन' : 'OVERVIEW', items: [
@@ -162,6 +241,14 @@ export default function AdminLayout({ children }) {
                   >
                     <Icon size={16} style={{ color: isActive ? '#F97316' : styles.textMuted, flexShrink: 0 }} />
                     <span style={{ flex: 1 }}>{item.label}</span>
+                    {item.path === '/admin/emergency' && pendingCasesCount > 0 && (
+                      <span style={{
+                        fontSize: '10px', fontWeight: 900, padding: '1px 6px', borderRadius: '999px',
+                        background: '#DC2626', color: '#FFFFFF'
+                      }}>
+                        {pendingCasesCount}
+                      </span>
+                    )}
                   </NavLink>
                 )
               })}
@@ -289,6 +376,118 @@ export default function AdminLayout({ children }) {
           {children}
         </main>
       </div>
+
+      {/* ── High-Priority Missing Person Real-Time Admin Notification Modal ── */}
+      {highPriorityPopup && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 10000,
+          background: 'rgba(2, 6, 23, 0.72)', backdropFilter: 'blur(6px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px'
+        }}>
+          <div style={{
+            background: isDark ? '#111C2E' : '#FFFFFF',
+            border: '2px solid #DC2626',
+            borderRadius: '22px',
+            maxWidth: '540px', width: '100%',
+            padding: '24px',
+            boxShadow: '0 25px 50px -12px rgba(220,38,38,0.4)',
+            display: 'flex', flexDirection: 'column', gap: '14px'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{
+                  width: '40px', height: '40px', borderRadius: '12px',
+                  background: 'rgba(220,38,38,0.14)', color: '#DC2626',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                }}>
+                  <ShieldAlert size={22} />
+                </div>
+                <div>
+                  <span style={{
+                    display: 'inline-block', fontSize: '10px', fontWeight: 900, letterSpacing: '0.06em',
+                    background: '#DC2626', color: '#FFFFFF', padding: '2px 8px', borderRadius: '999px'
+                  }}>
+                    MISSING PERSON – HIGH PRIORITY
+                  </span>
+                  <div style={{ fontSize: '15px', fontWeight: 900, color: styles.textPrimary, marginTop: '4px', fontFamily: 'monospace' }}>
+                    {highPriorityPopup.reference_id}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHighPriorityPopup(null)}
+                style={{ background: 'none', border: 'none', color: styles.textMuted, cursor: 'pointer', padding: '4px' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div style={{
+              background: isDark ? '#17243A' : '#FEF2F2',
+              border: `1px solid ${isDark ? '#29374B' : '#FECACA'}`,
+              borderRadius: '14px', padding: '14px',
+              display: 'flex', flexDirection: 'column', gap: '7px',
+              fontSize: '12.5px', color: styles.textPrimary
+            }}>
+              <div>
+                <strong>Submitted:</strong> {new Date(highPriorityPopup.created_at).toLocaleString('en-IN')}
+              </div>
+              <div>
+                <strong>Complainant:</strong> {highPriorityPopup.complainant_name} ·{' '}
+                <a href={`tel:${highPriorityPopup.contact_number}`} style={{ color: '#2563EB', fontWeight: 800, textDecoration: 'none' }}>
+                  {highPriorityPopup.contact_number}
+                </a>
+              </div>
+              <div>
+                <strong>Missing Person:</strong>{' '}
+                {highPriorityPopup.missing_person_name || 'Name Unknown'}
+                {highPriorityPopup.age ? ` (Age: ${highPriorityPopup.age})` : ''}
+              </div>
+              <div>
+                <strong>Last Seen Location:</strong> {highPriorityPopup.last_seen_location}
+                {highPriorityPopup.last_seen_datetime ? ` (${highPriorityPopup.last_seen_datetime})` : ''}
+              </div>
+              <div>
+                <strong>Description:</strong> {highPriorityPopup.description}
+              </div>
+              {highPriorityPopup.additional_details && (
+                <div>
+                  <strong>Additional Info:</strong> {highPriorityPopup.additional_details}
+                </div>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  const id = highPriorityPopup.reference_id
+                  setHighPriorityPopup(null)
+                  navigate(`/admin/emergency?case=${encodeURIComponent(id)}`)
+                }}
+                style={{
+                  flex: 1, padding: '11px 14px', borderRadius: '11px', border: 'none',
+                  background: '#2563EB', color: '#FFFFFF', fontSize: '13px', fontWeight: 800, cursor: 'pointer'
+                }}
+              >
+                Open Complete Complaint
+              </button>
+              <button
+                type="button"
+                onClick={() => handleAcknowledgePopup(highPriorityPopup.reference_id)}
+                style={{
+                  flex: 1, padding: '11px 14px', borderRadius: '11px',
+                  border: '1px solid #16A34A', background: 'rgba(22,163,74,0.12)',
+                  color: '#16A34A', fontSize: '13px', fontWeight: 800, cursor: 'pointer'
+                }}
+              >
+                Acknowledge Emergency
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

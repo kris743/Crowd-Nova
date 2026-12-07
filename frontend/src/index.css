@@ -608,3 +608,18 @@ body {
 .leaflet-tile-dark {
   filter: brightness(0.6) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3) brightness(0.7) !important;
 }
+
+.cn-map-pin {
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+}
+.cn-map-pin:hover {
+  transform: scale(1.14) translateY(-2px);
+  filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.35));
+}
+.cn-map-pin-selected {
+  animation: cnPinPulse 1.8s infinite ease-in-out;
+}
+@keyframes cnPinPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55), 0 6px 16px rgba(15, 23, 42, 0.35); }
+  50% { box-shadow: 0 0 0 8px rgba(37, 99, 235, 0), 0 8px 20px rgba(15, 23, 42, 0.45); }
+}
