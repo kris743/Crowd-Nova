@@ -1,31 +1,27 @@
 1
-00:00:00,000 --> 00:00:12,000
+00:00:00,000 --> 00:00:10,437
 Introducing Crowd Nova, an AI-powered integrated crowd management and pilgrim assistance platform designed to support safer and smarter Simhastha management.
 
 2
-00:00:12,500 --> 00:00:55,000
-Starting on the Crowd Nova homepage, visitors can switch seamlessly between English and Hindi, toggle Light and Dark themes, sign in via email or Google OAuth, or enter Pilgrim Guest Mode without credentials.
+00:00:10,587 --> 00:00:24,599
+On the Crowd Nova homepage, users see the prominent Sign In button in the top-left header, switch seamlessly between English and Hindi, toggle Light and Dark modes, or enter Pilgrim Guest Mode without credentials.
 
 3
-00:00:55,500 --> 00:01:45,000
-In the Smart GIS Map, pilgrims explore verified Ujjain ghats, temples, medical posts, and water kiosks with clean vector category markers, optional GPS distance, OSRM pedestrian routing, and a 1-click Visit Planner.
+00:00:24,749 --> 00:00:42,570
+In the Interactive Simhastha Map, pilgrims explore verified ghats, temples, medical posts, and water kiosks with clean vector category markers, usual peak-rush indicators, OSRM pedestrian routing, and the Plan My Visit itinerary generator.
 
 4
-00:01:45,500 --> 00:02:30,000
-Through Visitor Registration, pilgrims generate a unique digital QR pass with family linking. At checkpoints, volunteers scan the QR code to record ENTRY and EXIT logs with a 5-minute duplicate-scan guard.
+00:00:42,720 --> 00:00:58,546
+Through Visitor Registration, pilgrims generate a unique QR entrance pass. In Visitor Help and Emergency, pilgrims access five simple categories including a high-priority Missing Person complaint form with optional GPS.
 
 5
-00:02:30,500 --> 00:03:20,000
-Logging into the Admin Command Centre reveals live KPIs, camera network management, configurable zone capacity thresholds, and real-time emergency incident tracking.
+00:00:58,696 --> 00:01:13,358
+Logging into the Admin Command Centre reveals live KPIs, camera network management, configurable zone capacity thresholds, and persistent Missing Person complaint tracking with real-time high-priority popups.
 
 6
-00:03:20,500 --> 00:04:15,000
-In AI Crowd Monitoring, we activate live webcam detection with the 1-person demo preset. YOLO11 draws live bounding boxes and IDs, increments the person count, and triggers the threshold alert state machine.
+00:01:13,508 --> 00:01:32,549
+In AI Crowd Monitoring, admins can activate live YOLO11 webcam detection with single-person demo presets, bounding boxes, and automated alerts. In the Volunteer Portal, staff scan QR passes and receive only emergency tasks explicitly assigned to them.
 
 7
-00:04:15,500 --> 00:04:55,000
-In the Volunteer Portal, field staff view their assigned zone, scan QR passes, and receive only emergency tasks explicitly assigned to them—protecting visitor privacy.
-
-8
-00:04:55,500 --> 00:05:10,000
+00:01:32,699 --> 00:01:40,143
 CROWD NOVA – Smarter Navigation. Safer Crowds. Better Simhastha.

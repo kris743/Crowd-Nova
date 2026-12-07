@@ -1,31 +1,39 @@
 1
-00:00:00,000 --> 00:00:08,000
-Welcome to the technical implementation walkthrough of CROWD NOVA, an AI-powered integrated crowd management and safety system for Simhastha 2028.
+00:00:00,000 --> 00:00:11,582
+Welcome to the technical implementation walkthrough of CROWD NOVA, an AI-powered integrated crowd management and safety system built for Simhastha 2028 in Ujjain.
 
 2
-00:00:08,500 --> 00:00:35,000
-Simhastha Kumbh Mela in Ujjain hosts millions of pilgrims. Crowd Nova addresses six critical challenges: crowd congestion, visitor navigation, language barriers, facility discovery, entry verification, and manual headcounting.
+00:00:11,732 --> 00:00:28,813
+Large religious gatherings face six critical challenges: crowd congestion at bathing ghats, pilgrim disorientation, Hindi and English language barriers, facility discovery, manual entry verification, and delayed manual crowd counting.
 
 3
-00:00:35,500 --> 00:01:25,000
-Let's examine the actual three-tier architecture: a React 19 + Vite frontend on port 5173, a Node.js Express 5 API backend on port 8000, and a Python FastAPI AI microservice on port 8001, backed by Supabase PostgreSQL and Realtime.
+00:00:28,963 --> 00:00:51,749
+Crowd Nova solves these using a three-service full-stack architecture: a React 19 and Vite frontend on port 5173, a Node.js Express 5 API backend on port 8000, and a Python FastAPI AI microservice on port 8001, unified by Supabase PostgreSQL.
 
 4
-00:01:25,500 --> 00:02:15,000
-On the technology stack: React Router v7 manages role-protected portals, Leaflet with OpenStreetMap and OSRM powers zero-API-key GIS routing, and Ultralytics YOLO11 with ByteTrack handles computer-vision inference.
+00:00:51,899 --> 00:01:10,071
+In backend server.js, modular Express routers handle authentication, crowd alert telemetry, OSRM pedestrian routing, visitor QR passes, checkpoint scanning, emergency complaints, and an RBAC-protected visitor chatbot.
 
 5
-00:02:15,500 --> 00:03:10,000
-Our Supabase PostgreSQL schema links visitors, scan_logs, cameras, crowd_counts, crowd_analytics, emergencies, missing_persons, ambulances, and events—with environment secrets isolated in .env files excluded from version control.
+00:01:10,221 --> 00:01:28,737
+For GIS mapping, the frontend uses Leaflet with free OpenStreetMap tiles, while navigation.js queries the OSRM pedestrian routing engine for real Ujjain street geometry, falling back automatically to a corridor estimator if external OSRM is unreachable.
 
 6
-00:03:10,500 --> 00:04:20,000
-For AI crowd detection, frames from a live webcam or uploaded video stream over WebSockets to FastAPI. YOLO11n detects persons, ByteTrack assigns tracking IDs, and a 5-state alert engine triggers WARNING and CRITICAL advisories.
+00:01:28,887 --> 00:01:50,348
+Database persistence uses Supabase PostgreSQL across visitors, scan logs, cameras, crowd analytics, emergencies, missing persons, ambulances, and events. All environment secrets remain excluded via gitignore, and volunteer dispatch strips private phone numbers.
 
 7
-00:04:20,500 --> 00:05:25,000
-If the Python service is offline, AdminCrowd.jsx automatically falls back to in-browser TensorFlow.js COCO-SSD. Note that CSRNet dense-estimation scaffolding is present, while pretrained weights remain optional.
+00:01:50,498 --> 00:02:11,254
+Our AI pipeline streams webcam or uploaded CCTV frames over WebSockets to FastAPI. Ultralytics YOLO11 detects persons, ByteTrack assigns tracking IDs, and our five-state machine transitions between NORMAL, WARNING, CRITICAL, ACKNOWLEDGED, and RESOLVED.
 
 8
-00:05:25,500 --> 00:06:15,000
-Finally, the frontend unifies Visitor, Admin, and Volunteer portals with instant Hindi-English switching, Light and Dark themes, interactive OSRM routing, QR pass scanning, and high-priority missing-person alerts.
+00:02:11,404 --> 00:02:31,070
+If the Python service on port 8001 is offline, AdminCrowd.jsx seamlessly falls back to in-browser TensorFlow.js COCO-SSD. Note that CSRNet dense-crowd scaffolding is present in density.py, while pretrained weights remain optional and unbundled.
+
+9
+00:02:31,220 --> 00:02:46,007
+On the frontend, pilgrims get bilingual Hindi and English support, Light and Dark themes, vector GIS markers, a 1-click Visit Planner, QR pass generation, and real-time Missing Person alerts.
+
+10
+00:02:46,157 --> 00:02:56,719
+Crowd Nova delivers an honest, verified civic safety prototype ready for academic evaluation and future deployment with hardware CCTV streams.

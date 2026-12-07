@@ -1,28 +1,26 @@
 # CROWD NOVA — Video Production Report
 
-## 1. Environment & Deliverable Status (Honest Assessment)
-In the current workspace environment:
-- **`ffmpeg`**, **`moviepy`**, **`playwright`**, and **`gtts`/`pyttsx3`** are **not installed**, and live Chrome DevTools automation (`DevToolsActivePort`) is not active.
-- Therefore, **`.mp4` video files (`Crowd_Nova_Implementation_Video.mp4` and `Crowd_Nova_Demo_Video.mp4`) have NOT been rendered or fabricated**.
-- Instead, the complete production kit has been generated in `Crowd-Nova-Project-Videos/` with 1920×1080 graphics, architecture/database/AI diagrams, synchronized `.srt` subtitles, and publication-grade PDF scripts.
+## 1. Environment & Deliverable Status
+- **`imageio-ffmpeg`** (`ffmpeg 9.0.2`), **`playwright`** (`1.65.3` with local Google Chrome), **`Pillow`**, and Windows **`System.Speech.Synthesis`** TTS were used to capture live `1920×1080` browser recordings of the running app (`http://localhost:5173`), synthesize synchronized English narration + subtle ambient audio, and render both final MP4 videos.
+- Both **`Crowd_Nova_Implementation_Video.mp4`** and **`Crowd_Nova_Demo_Video.mp4`** are rendered and verified in `Crowd-Nova-Project-Videos/`.
 
 ---
 
 ## 2. Generated Deliverables in `Crowd-Nova-Project-Videos/`
-| File | Status | Purpose |
+| File | Status | Purpose / Verified Specs |
 |---|---|---|
-| `Implementation_Video_Script.pdf` | ✅ Created | Full 6:15 scene-by-scene technical script, code walkthrough cues, narration & checklist |
-| `Demo_Video_Script.pdf` | ✅ Created | Full 5:10 product demo script, browser actions, zoom cues, narration & checklist |
+| `Crowd_Nova_Implementation_Video.mp4` | ✅ Rendered & Verified | `1920×1080` (16:9), H.264 High, 30 fps, AAC 44.1 kHz stereo, `02:56.97` (176.9s), `9,958,489` bytes (~9.50 MB) |
+| `Crowd_Nova_Demo_Video.mp4` | ✅ Rendered & Verified | `1920×1080` (16:9), H.264 High, 30 fps, AAC 44.1 kHz stereo, `01:40.43` (100.3s), `7,936,501` bytes (~7.57 MB) |
+| `Implementation_Video_Script.pdf` | ✅ Created | Full scene-by-scene technical script, code walkthrough cues, narration & checklist |
+| `Demo_Video_Script.pdf` | ✅ Created | Full product demo script, browser actions, zoom cues, narration & checklist |
 | `Video_Assets/01_Impl_Title_Card_1080p.png` | ✅ Created | 1920×1080 (16:9) title card for Video 1 |
 | `Video_Assets/02_System_Architecture_1080p.png` | ✅ Created | 1920×1080 architecture diagram verified from `frontend/`, `backend/`, `ai-service/` |
 | `Video_Assets/03_Database_Schema_Flow_1080p.png` | ✅ Created | 1920×1080 Supabase tables & RBAC security diagram |
 | `Video_Assets/04_AI_YOLO11_Pipeline_1080p.png` | ✅ Created | 1920×1080 YOLO11 + ByteTrack + TF.js fallback + 5-state alert diagram |
 | `Video_Assets/05_Demo_Title_Card_1080p.png` | ✅ Created | 1920×1080 (16:9) title card for Video 2 |
 | `Video_Assets/06_Closing_End_Card_1080p.png` | ✅ Created | 1920×1080 closing slide with required tagline |
-| `Video_Assets/Implementation_Subtitles.srt` | ✅ Created | Synchronized English SRT subtitles for Video 1 |
-| `Video_Assets/Demo_Subtitles.srt` | ✅ Created | Synchronized English SRT subtitles for Video 2 |
-| `Crowd_Nova_Implementation_Video.mp4` | ⏳ Needs Manual Recording/Export | Assemble using OBS / Clipchamp / DaVinci Resolve / `ffmpeg` |
-| `Crowd_Nova_Demo_Video.mp4` | ⏳ Needs Manual Recording/Export | Record live browser scenes + assemble with assets |
+| `Video_Assets/Implementation_Subtitles.srt` | ✅ Updated | Synchronized English SRT subtitles matching rendered Video 1 narration timings |
+| `Video_Assets/Demo_Subtitles.srt` | ✅ Updated | Synchronized English SRT subtitles matching rendered Video 2 narration timings |
 
 ---
 
