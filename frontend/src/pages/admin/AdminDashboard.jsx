@@ -1,5 +1,5 @@
 // AdminDashboard.jsx – Ultra-Attractive Mission Control Command Center for Simhastha 2028
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import {
   XAxis, YAxis, Tooltip, ResponsiveContainer,
   Area, AreaChart, CartesianGrid
@@ -34,6 +34,7 @@ export default function AdminDashboard() {
   const [aiAlerts, setAiAlerts] = useState([])
   const [liveStreams, setLiveStreams] = useState([])
   const [pyServiceOnline, setPyServiceOnline] = useState(false)
+  const seenCriticalAlertIdsRef = useRef(new Set())
 
   const totalCamerasCount = cameras.length || 6
   const activeStreamIds = new Set([
@@ -137,7 +138,17 @@ export default function AdminDashboard() {
         const liveData = await liveRes.json()
         setLiveStreams(liveData.activeCameras || [])
         if (!demoModeActive) {
-          setAiAlerts(liveData.alerts || [])
+          const incoming = liveData.alerts || []
+          setAiAlerts(incoming)
+          const hasNewCritical = incoming.some(
+            a => a.severity === 'CRITICAL' && !a.acknowledged && !seenCriticalAlertIdsRef.current.has(a.id)
+          )
+          if (hasNewCritical) {
+            incoming.forEach(a => {
+              if (a.severity === 'CRITICAL') seenCriticalAlertIdsRef.current.add(a.id)
+            })
+            setShowCriticalModal(true)
+          }
         }
         setLastUpdated(new Date())
       }
@@ -742,7 +753,11 @@ export default function AdminDashboard() {
       )}
 
       {/* ── Critical Incident Modal Popup ── */}
-      {showCriticalModal && aiAlerts.find(a => a.severity === 'CRITICAL' && !a.acknowledged && !dismissedAlerts[a.id]) && (
+      {(() => {
+        const activeModalAlert = aiAlerts.find(a => a.severity === 'CRITICAL' && !a.acknowledged && !dismissedAlerts[a.id])
+        if (!showCriticalModal || !activeModalAlert) return null
+        const isDemoAlert = !!activeModalAlert.isDemo || activeModalAlert.source_mode === 'DEMO'
+        return (
         <div style={{
           position: 'fixed', inset: 0, zIndex: 9999,
           background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(5px)',
@@ -763,13 +778,13 @@ export default function AdminDashboard() {
                 <div>
                   <span style={{
                     fontSize: '11px', fontWeight: 900,
-                    color: aiAlerts[0]?.isDemo ? '#D97706' : '#EF4444',
+                    color: isDemoAlert ? '#D97706' : '#EF4444',
                     textTransform: 'uppercase', letterSpacing: '0.06em'
                   }}>
-                    {aiAlerts[0]?.isDemo ? '🟡 DEMO SIMULATION ONLY — TEST INCIDENT' : 'CRITICAL SURGE INCIDENT DETECTED'}
+                    {isDemoAlert ? '🟡 DEMO SIMULATION ONLY — TEST INCIDENT' : 'CRITICAL SURGE INCIDENT DETECTED'}
                   </span>
                   <h3 style={{ fontSize: '17px', fontWeight: 900, color: t.textPrimary, margin: '2px 0 0' }}>
-                    Ram Ghat (Zone A) · Capacity Threshold Exceeded {aiAlerts[0]?.isDemo ? '(DEMO)' : ''}
+                    {activeModalAlert.location || 'Ram Ghat (Zone A)'} · Capacity Threshold Exceeded {isDemoAlert ? '(DEMO)' : ''}
                   </h3>
                 </div>
               </div>
@@ -784,20 +799,25 @@ export default function AdminDashboard() {
             <div style={{ background: t.cardSubtle, borderRadius: '14px', padding: '14px', border: `1px solid ${t.borderSoft}`, fontSize: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <div>
                 <span style={{ color: t.textSecondary, fontWeight: 700 }}>Telemetry Source: </span>
-                <span style={{ fontFamily: 'monospace', color: t.textPrimary }}>CAM-RAMGHAT (184 Pilgrims Detected · Safe Limit: 200)</span>
+                <span style={{ fontFamily: 'monospace', color: t.textPrimary }}>
+                  {activeModalAlert.camera_id || activeModalAlert.camera || 'CAM-RAMGHAT'}
+                  {activeModalAlert.current_count !== undefined
+                    ? ` (${activeModalAlert.current_count} Pilgrims Detected · Safe Limit: ${activeModalAlert.safe_capacity || activeModalAlert.threshold || 'N/A'})`
+                    : ''}
+                </span>
               </div>
               <div>
                 <span style={{ color: t.textSecondary, fontWeight: 700 }}>Observation: </span>
-                <span style={{ color: t.textPrimary }}>Crowd density near Entry Gate 2 has increased significantly (+38 pilgrims/min). Rapid queue compression detected.</span>
+                <span style={{ color: t.textPrimary }}>{activeModalAlert.condition}</span>
               </div>
               <div>
                 <span style={{ color: t.textSecondary, fontWeight: 700 }}>AI Recommendation: </span>
                 <span style={{ color: '#F97316', fontWeight: 700 }}>
-                  Consider restricting additional entry temporarily and redirecting incoming visitors to Triveni Ghat or Northern Route, subject to route capacity and safety checks.
+                  {activeModalAlert.recommendation}
                 </span>
               </div>
               <div style={{ fontSize: '11px', color: t.textMuted, borderTop: `1px solid ${t.borderSoft}`, paddingTop: '6px' }}>
-                Confidence: 96.8% · Human confirmation required before taking active traffic diversion measures.
+                {activeModalAlert.confidence || 'Live AI Inference · Human confirmation required before taking active traffic diversion measures.'}
               </div>
             </div>
 
@@ -813,8 +833,13 @@ export default function AdminDashboard() {
                 Dismiss Popup
               </button>
               <button
-                onClick={() => {
-                  setAiAlerts(prev => prev.map(a => a.severity === 'CRITICAL' ? { ...a, acknowledged: true } : a))
+                onClick={async () => {
+                  if (!isDemoAlert && activeModalAlert.id) {
+                    try {
+                      await fetch(`http://localhost:8000/crowd-alerts/${activeModalAlert.id}/acknowledge`, { method: 'POST' })
+                    } catch {}
+                  }
+                  setAiAlerts(prev => prev.map(a => a.id === activeModalAlert.id ? { ...a, acknowledged: true, status: 'ACKNOWLEDGED' } : a))
                   setShowCriticalModal(false)
                 }}
                 style={{
@@ -830,7 +855,8 @@ export default function AdminDashboard() {
             </div>
           </div>
         </div>
-      )}
+        )
+      })()}
 
       {/* ── 6 Modern Minimalist Stat Cards ── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px' }}>
