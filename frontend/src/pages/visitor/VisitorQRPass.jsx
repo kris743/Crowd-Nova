@@ -69,7 +69,7 @@ export default function VisitorQRPass() {
         return;
       }
 
-      let q = supabase.from('visitors').select('*').eq('is_active', true);
+      let q = supabase.from('visitors').select('*');
       if (vid) q = q.eq('visitor_id', vid);
       else q = q.order('registered_at', { ascending: false }).limit(1);
       const { data, error: err } = await q;
@@ -92,6 +92,9 @@ export default function VisitorQRPass() {
       <a href="/visitor/register" className="btn-primary mt-4 inline-block">Register Now</a>
     </div>
   );
+
+  const isDisabled = visitor?.status === 'CHECKED_OUT' || visitor?.is_active === false;
+  const isInside = visitor?.status === 'INSIDE';
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-10">
@@ -122,8 +125,22 @@ export default function VisitorQRPass() {
 
             {/* QR Code */}
             {visitor.qr_code_data ? (
-              <div className="inline-block p-4 bg-gray-50 rounded-2xl mb-6 border border-gray-100">
-                <img src={visitor.qr_code_data} alt="Visitor QR Code" className="w-48 h-48 mx-auto" />
+              <div className="relative inline-block p-4 bg-gray-50 rounded-2xl mb-6 border border-gray-100 overflow-hidden">
+                <img
+                  src={visitor.qr_code_data}
+                  alt="Visitor QR Code"
+                  className={`w-48 h-48 mx-auto transition-all ${isDisabled ? 'opacity-20 blur-[2px] grayscale' : ''}`}
+                />
+                {isDisabled && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/45 backdrop-blur-[1px] p-3">
+                    <span className="bg-red-600 text-white text-xs font-black px-3 py-1.5 rounded-full tracking-wider uppercase shadow-lg">
+                      QR DISABLED
+                    </span>
+                    <span className="text-white text-[11px] font-bold mt-1.5 drop-shadow">
+                      Checked Out (Exit Completed)
+                    </span>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="w-48 h-48 mx-auto bg-gray-100 rounded-2xl flex items-center justify-center mb-6">
@@ -135,9 +152,25 @@ export default function VisitorQRPass() {
             <h2 className="text-2xl font-bold text-gray-900 mb-1">{visitor.full_name}</h2>
             <p className="text-xs text-gray-400 tracking-widest mb-4 font-mono">ID: {visitor.visitor_id}</p>
 
-            <span className="inline-flex items-center gap-1.5 bg-green-50 text-green-700 text-sm font-semibold px-4 py-1.5 rounded-full mb-6">
-              <CheckCircle size={14} /> REGISTERED
-            </span>
+            {isDisabled ? (
+              <span className="inline-flex items-center gap-1.5 bg-red-50 text-red-700 border border-red-200 text-sm font-semibold px-4 py-1.5 rounded-full mb-6">
+                <AlertCircle size={14} /> CHECKED OUT · PASS DISABLED
+              </span>
+            ) : isInside ? (
+              <span className="inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 border border-blue-200 text-sm font-semibold px-4 py-1.5 rounded-full mb-6">
+                <CheckCircle size={14} /> CHECKED IN (INSIDE MELA)
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 bg-green-50 text-green-700 text-sm font-semibold px-4 py-1.5 rounded-full mb-6">
+                <CheckCircle size={14} /> REGISTERED
+              </span>
+            )}
+
+            {isDisabled && (
+              <div className="mb-5 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-semibold">
+                This QR pass was automatically disabled after Check-Out (Exit). Re-entry requires a new registration.
+              </div>
+            )}
 
             {/* Details grid */}
             <div className="border-t border-gray-100 pt-6 grid grid-cols-2 gap-4 text-left">
@@ -167,16 +200,22 @@ export default function VisitorQRPass() {
         {/* Action Buttons */}
         <div className="flex gap-3 mt-6">
           <motion.button
-            whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
-            onClick={() => downloadPass(visitor)}
-            className="flex-1 flex items-center justify-center gap-2 bg-[#142B4A] hover:bg-[#2563EB] text-white font-bold py-3.5 rounded-xl shadow-md transition-all cursor-pointer"
+            whileHover={isDisabled ? undefined : { scale: 1.02 }} whileTap={isDisabled ? undefined : { scale: 0.98 }}
+            onClick={() => !isDisabled && downloadPass(visitor)}
+            disabled={isDisabled}
+            className={`flex-1 flex items-center justify-center gap-2 font-bold py-3.5 rounded-xl shadow-md transition-all ${
+              isDisabled ? 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none' : 'bg-[#142B4A] hover:bg-[#2563EB] text-white cursor-pointer'
+            }`}
           >
             <Download size={18} /> Download Pass
           </motion.button>
           <motion.button
-            whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
-            onClick={() => downloadPass(visitor)}
-            className="flex-1 flex items-center justify-center gap-2 bg-white hover:bg-slate-100 text-[#142B4A] border border-slate-300 font-bold py-3.5 rounded-xl shadow-sm transition-all cursor-pointer"
+            whileHover={isDisabled ? undefined : { scale: 1.02 }} whileTap={isDisabled ? undefined : { scale: 0.98 }}
+            onClick={() => !isDisabled && downloadPass(visitor)}
+            disabled={isDisabled}
+            className={`flex-1 flex items-center justify-center gap-2 border font-bold py-3.5 rounded-xl shadow-sm transition-all ${
+              isDisabled ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed shadow-none' : 'bg-white hover:bg-slate-100 text-[#142B4A] border-slate-300 cursor-pointer'
+            }`}
           >
             <Printer size={18} /> Print Pass
           </motion.button>

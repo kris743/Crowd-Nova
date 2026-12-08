@@ -41,14 +41,38 @@ export default function QRScanner() {
       }
       const visitor = visitors[0]
 
-      // 2. Determine scan type (Check In vs Check Out)
-      let finalScanType = forcedType || scanMode
-      if (finalScanType === 'AUTO') {
-        const { data: lastScan } = await supabase.from('scan_logs').select('scan_type').eq('visitor_id', visitorId).order('scanned_at', { ascending: false }).limit(1)
-        finalScanType = (lastScan && lastScan[0]?.scan_type === 'ENTRY') ? 'EXIT' : 'ENTRY'
+      // 2. Fetch latest scan & block disabled/checked-out QR passes
+      const { data: lastScan } = await supabase.from('scan_logs').select('scan_type').eq('visitor_id', visitorId).order('scanned_at', { ascending: false }).limit(1)
+      const lastType = lastScan?.[0]?.scan_type || null
+
+      if (visitor.status === 'CHECKED_OUT' || visitor.is_active === false || lastType === 'EXIT') {
+        const msg = `QR Pass Disabled: ${visitor.full_name} (${visitorId}) has already checked out.`
+        toast.error(`🚫 ${msg}`)
+        setResult({ error: true, visitor, message: msg })
+        return
       }
 
-      // 3. Duplicate check (3 min window at same checkpoint for same scan type)
+      // 3. Determine scan type (Check In vs Check Out) & prevent duplicates
+      let finalScanType = forcedType || scanMode
+      if (finalScanType === 'AUTO') {
+        finalScanType = (lastType === 'ENTRY') ? 'EXIT' : 'ENTRY'
+      }
+
+      if (finalScanType === 'ENTRY' && (visitor.status === 'INSIDE' || lastType === 'ENTRY')) {
+        const msg = `Duplicate Check-In blocked: ${visitor.full_name} (${visitorId}) is already INSIDE.`
+        toast.error(`⚠️ ${msg}`)
+        setResult({ warning: true, visitor, message: msg })
+        return
+      }
+
+      if (finalScanType === 'EXIT' && lastType !== 'ENTRY' && visitor.status !== 'INSIDE') {
+        const msg = `Check-Out blocked: ${visitor.full_name} (${visitorId}) has not checked in yet.`
+        toast.error(`⚠️ ${msg}`)
+        setResult({ warning: true, visitor, message: msg })
+        return
+      }
+
+      // 4. Rapid duplicate check (3 min window at same checkpoint for same scan type)
       const threeMinAgo = new Date(Date.now() - 3 * 60 * 1000).toISOString()
       const { data: recent } = await supabase
         .from('scan_logs')
