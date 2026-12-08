@@ -6,7 +6,7 @@ import {
   Users, Activity, TrendingUp, AlertTriangle, ShieldAlert,
   ArrowDownRight, ArrowUpRight, CheckCircle2, Sliders, ChevronDown,
   Grid, FileText, Shield, Compass, Radio, Check, ExternalLink, Send, ArrowRight,
-  HelpCircle, X, Layers, Cpu, BarChart3, Clock, AlertCircle, Zap
+  HelpCircle, X, Layers, Cpu, BarChart3, Clock, AlertCircle, Zap, Settings
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useTheme } from '../../contexts/ThemeContext'
