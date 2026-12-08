@@ -47,12 +47,18 @@ router.post('/scan', async (req, res) => {
     const { data: dup } = await supabase.from('scan_logs').select('*').eq('visitor_id', vid).eq('checkpoint', checkpoint).eq('scan_type', scan_type).gte('scanned_at', fiveMinAgo)
     if (dup?.length) return res.status(409).json({ error: `Duplicate scan! ${vid} already scanned for ${scan_type} at ${checkpoint} recently.` })
 
-    // 5. Record scan & update visitor status
-    await supabase.from('scan_logs').insert([{ visitor_id: vid, scan_type, checkpoint, operator_note }])
-    const newStatus = scan_type === 'EXIT' ? 'CHECKED_OUT' : 'INSIDE'
-    await supabase.from('visitors').update({ status: newStatus }).eq('visitor_id', vid)
+    // 5. On EXIT delete visitor data; on ENTRY record scan & update status
+    if (scan_type === 'EXIT') {
+      await supabase.from('scan_logs').delete().eq('visitor_id', vid)
+      const { error: delErr } = await supabase.from('visitors').delete().eq('visitor_id', vid)
+      if (delErr) throw delErr
+      return res.json({ success: true, scan_type: 'EXIT', status: 'CHECKED_OUT', deleted: true, visitor_id: vid, visitor_name: visitor.full_name, checkpoint, timestamp: new Date().toISOString() })
+    }
 
-    res.json({ success: true, scan_type, status: newStatus, visitor_id: vid, visitor_name: visitor.full_name, checkpoint, timestamp: new Date().toISOString() })
+    await supabase.from('scan_logs').insert([{ visitor_id: vid, scan_type, checkpoint, operator_note }])
+    await supabase.from('visitors').update({ status: 'INSIDE' }).eq('visitor_id', vid)
+
+    res.json({ success: true, scan_type, status: 'INSIDE', visitor_id: vid, visitor_name: visitor.full_name, checkpoint, timestamp: new Date().toISOString() })
   } catch (e) {
     res.status(500).json({ error: e.message })
   }

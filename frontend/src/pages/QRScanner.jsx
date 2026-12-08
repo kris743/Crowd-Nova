@@ -88,20 +88,27 @@ export default function QRScanner() {
         return
       }
 
-      // 4. Record scan log
-      await supabase.from('scan_logs').insert([{
-        visitor_id: visitorId,
-        scan_type: finalScanType,
-        checkpoint,
-        operator_note: finalScanType === 'EXIT' ? 'Checked out by operator' : 'Checked in at gate',
-      }])
+      if (finalScanType === 'EXIT') {
+        // Delete visitor scan logs & visitor record upon Check-Out
+        await supabase.from('scan_logs').delete().eq('visitor_id', visitorId)
+        const { error: delErr } = await supabase.from('visitors').delete().eq('visitor_id', visitorId)
+        if (delErr) throw delErr
 
-      // 5. Update visitor status in visitors table
-      const newStatus = finalScanType === 'EXIT' ? 'CHECKED_OUT' : 'INSIDE'
-      await supabase.from('visitors').update({ status: newStatus }).eq('visitor_id', visitorId)
+        setResult({ success: true, visitor: { ...visitor, status: 'CHECKED_OUT' }, scan_type: 'EXIT', checkpoint })
+        toast.success(`🔴 Check-Out complete! ${visitor.full_name}'s visitor data has been deleted.`)
+      } else {
+        // 4. Record check-in scan log & update visitor status
+        await supabase.from('scan_logs').insert([{
+          visitor_id: visitorId,
+          scan_type: finalScanType,
+          checkpoint,
+          operator_note: 'Checked in at gate',
+        }])
+        await supabase.from('visitors').update({ status: 'INSIDE' }).eq('visitor_id', visitorId)
 
-      setResult({ success: true, visitor: { ...visitor, status: newStatus }, scan_type: finalScanType, checkpoint })
-      toast.success(finalScanType === 'EXIT' ? `🔴 Check-Out recorded for ${visitor.full_name}` : `🟢 Check-In recorded for ${visitor.full_name}`)
+        setResult({ success: true, visitor: { ...visitor, status: 'INSIDE' }, scan_type: finalScanType, checkpoint })
+        toast.success(`🟢 Check-In recorded for ${visitor.full_name}`)
+      }
       loadLogs()
     } catch (err) {
       toast.error('Error processing scan: ' + err.message)
