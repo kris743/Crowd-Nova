@@ -167,6 +167,27 @@ export default function AdminCrowd() {
     return () => clearInterval(interval)
   }, [checkPythonHealth])
 
+  const reportCameraStatus = useCallback((camId, status, extra = {}) => {
+    if (!camId) return
+    setCameras(prev => prev.map(c => c.camera_id === camId ? { ...c, status } : c))
+    fetch('http://localhost:8000/crowd-alerts/camera-status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ camera_id: camId, status, ...extra }),
+      keepalive: status === 'offline'
+    }).catch(() => {})
+  }, [])
+
+  // Keep camera status alive on backend while streaming
+  useEffect(() => {
+    if (!running || !selectedCamId) return
+    reportCameraStatus(selectedCamId, 'online', { engine_mode: engineMode, detected_count: personCount })
+    const hb = setInterval(() => {
+      reportCameraStatus(selectedCamId, 'online', { engine_mode: engineMode, detected_count: personCount })
+    }, 5000)
+    return () => clearInterval(hb)
+  }, [running, selectedCamId, engineMode, personCount, reportCameraStatus])
+
   // Stop everything on unmount
   useEffect(() => {
     return () => {
@@ -187,6 +208,7 @@ export default function AdminCrowd() {
       streamRef.current = null
     }
     setRunning(false)
+    reportCameraStatus(selectedCamId, 'offline')
   }
 
   // ──────────────────────────────────────────────────────────────────────────
@@ -231,6 +253,7 @@ export default function AdminCrowd() {
         setConnecting(false)
         setRunning(true)
         setPyConnected(true)
+        reportCameraStatus(selectedCamId, 'online', { engine_mode: 'yolo11_webcam' })
         toast.success('🚀 Connected to YOLO11 AI Engine!')
 
         // Start capturing and sending frames (~10 fps)
@@ -297,6 +320,7 @@ export default function AdminCrowd() {
           await videoRef.current.play()
           setRunning(true)
           setEngineMode('browser_tf')
+          reportCameraStatus(selectedCamId, 'online', { engine_mode: 'browser_tf_video' })
           setConnecting(true)
           const tf = await import('@tensorflow/tfjs')
           const cocoSsd = await import('@tensorflow-models/coco-ssd')
@@ -337,6 +361,7 @@ export default function AdminCrowd() {
 
       ws.onopen = () => {
         setRunning(true)
+        reportCameraStatus(selectedCamId, 'online', { engine_mode: 'yolo11_video' })
         ws.send(JSON.stringify({
           type: 'start_video',
           video_id: data.video_id,
@@ -472,6 +497,7 @@ export default function AdminCrowd() {
 
       setConnecting(false)
       setRunning(true)
+      reportCameraStatus(selectedCamId, 'online', { engine_mode: 'browser_tf' })
       toast.success('✅ In-browser detector active!')
 
       // Detection loop

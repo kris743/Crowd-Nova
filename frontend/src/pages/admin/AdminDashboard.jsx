@@ -32,9 +32,17 @@ export default function AdminDashboard() {
   const [dismissedAlerts, setDismissedAlerts] = useState({})
   const [showCriticalModal, setShowCriticalModal] = useState(false)
   const [aiAlerts, setAiAlerts] = useState([])
+  const [liveStreams, setLiveStreams] = useState([])
+  const [pyServiceOnline, setPyServiceOnline] = useState(false)
 
   const totalCamerasCount = cameras.length || 6
-  const connectedCamerasCount = cameras.filter(c => c.status === 'online').length
+  const activeStreamIds = new Set([
+    ...cameras.filter(c => c.status === 'online').map(c => c.camera_id),
+    ...liveStreams.map(s => s.camera_id)
+  ])
+  const connectedCamerasCount = activeStreamIds.size
+  const totalLiveDetected = liveStreams.reduce((sum, s) => sum + (s.detected_count || 0), 0)
+  const verifiedLiveAlerts = aiAlerts.filter(a => !a.isDemo && a.source_mode !== 'DEMO')
   const monitoringMode = demoModeActive ? 'DEMO' : (connectedCamerasCount > 0 ? 'LIVE' : 'OFFLINE')
 
   useEffect(() => {
@@ -98,26 +106,59 @@ export default function AdminDashboard() {
     })
     setHourly(Object.values(hours))
 
-    // Fetch live alert state machine incidents (Part 3)
+    // Fetch live alert state machine & active camera streams
     try {
-      const alertRes = await fetch('http://localhost:8000/crowd-alerts/active')
-      if (alertRes.ok) {
-        const alertData = await alertRes.json()
-        if (alertData && alertData.alerts && alertData.alerts.length > 0) {
-          setAiAlerts(alertData.alerts)
+      const liveRes = await fetch('http://localhost:8000/crowd-alerts/live-status')
+      if (liveRes.ok) {
+        const liveData = await liveRes.json()
+        setLiveStreams(liveData.activeCameras || [])
+        if (liveData.alerts && liveData.alerts.length > 0) {
+          setAiAlerts(liveData.alerts)
         }
       }
     } catch {}
+
+    // Check Python YOLO11 Service Health (:8001)
+    try {
+      const pyRes = await fetch('http://localhost:8001/', { signal: AbortSignal.timeout(2000) })
+      setPyServiceOnline(pyRes.ok)
+    } catch {
+      setPyServiceOnline(false)
+    }
 
     setLoading(false)
     setLastUpdated(new Date())
   }, [])
 
+  const fetchLiveStatus = useCallback(async () => {
+    try {
+      const liveRes = await fetch('http://localhost:8000/crowd-alerts/live-status')
+      if (liveRes.ok) {
+        const liveData = await liveRes.json()
+        setLiveStreams(liveData.activeCameras || [])
+        if (!demoModeActive) {
+          setAiAlerts(liveData.alerts || [])
+        }
+        setLastUpdated(new Date())
+      }
+    } catch {}
+    try {
+      const pyRes = await fetch('http://localhost:8001/', { signal: AbortSignal.timeout(1500) })
+      setPyServiceOnline(pyRes.ok)
+    } catch {
+      setPyServiceOnline(false)
+    }
+  }, [demoModeActive])
+
   useEffect(() => {
     fetchAll()
-    const pollInterval = setInterval(fetchAll, 15000)
-    return () => clearInterval(pollInterval)
-  }, [fetchAll])
+    const pollInterval = setInterval(fetchAll, 10000)
+    const liveInterval = setInterval(fetchLiveStatus, 3000)
+    return () => {
+      clearInterval(pollInterval)
+      clearInterval(liveInterval)
+    }
+  }, [fetchAll, fetchLiveStatus])
 
   const currentInside = Math.max(0, stats.entries - stats.exits)
 
@@ -385,8 +426,10 @@ export default function AdminDashboard() {
             <div style={{ fontSize: '15px', fontWeight: 800, color: t.textPrimary, margin: '4px 0 2px' }}>
               {connectedCamerasCount} / {totalCamerasCount} Connected
             </div>
-            <span style={{ fontSize: '11px', color: t.textMuted }}>
-              {connectedCamerasCount === 0 ? 'All RTSP streams disconnected' : `${connectedCamerasCount} camera feeds streaming`}
+            <span style={{ fontSize: '11px', color: connectedCamerasCount > 0 ? '#10B981' : t.textMuted, fontWeight: connectedCamerasCount > 0 ? 700 : 400 }}>
+              {liveStreams.length > 0
+                ? liveStreams.map(s => `${s.camera_id} (${s.detected_count || 0})`).join(', ')
+                : (connectedCamerasCount === 0 ? 'All RTSP streams disconnected' : `${connectedCamerasCount} camera feeds streaming`)}
             </span>
           </div>
 
@@ -394,15 +437,15 @@ export default function AdminDashboard() {
           <div style={{ background: t.cardSubtle, padding: '12px 14px', borderRadius: '12px', border: `1px solid ${t.borderSoft}` }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: '11px', color: t.textSecondary, fontWeight: 700 }}>AI Model Status</span>
-              <span style={{ fontSize: '10px', fontWeight: 800, padding: '2px 6px', borderRadius: '4px', background: 'rgba(245,158,11,0.1)', color: '#F59E0B' }}>
-                YELLOW: BROWSER TF
+              <span style={{ fontSize: '10px', fontWeight: 800, padding: '2px 6px', borderRadius: '4px', background: pyServiceOnline ? 'rgba(16,185,129,0.1)' : 'rgba(245,158,11,0.1)', color: pyServiceOnline ? '#10B981' : '#F59E0B' }}>
+                {pyServiceOnline ? 'GREEN: YOLO11 ONLINE' : 'YELLOW: BROWSER TF'}
               </span>
             </div>
             <div style={{ fontSize: '14px', fontWeight: 800, color: t.textPrimary, margin: '4px 0 2px' }}>
-              COCO-SSD Browser Ready
+              {pyServiceOnline ? 'YOLO11 + ByteTrack Ready' : 'COCO-SSD Browser Ready'}
             </div>
-            <span style={{ fontSize: '11px', color: t.textMuted }}>
-              Python YOLO11 Service: Offline (:8001)
+            <span style={{ fontSize: '11px', color: pyServiceOnline ? '#10B981' : t.textMuted, fontWeight: pyServiceOnline ? 700 : 400 }}>
+              {pyServiceOnline ? 'Python YOLO11 Service: Online (:8001)' : 'Python YOLO11 Service: Offline (:8001)'}
             </span>
           </div>
 
@@ -417,8 +460,8 @@ export default function AdminDashboard() {
             <div style={{ fontSize: '14px', fontWeight: 800, color: t.textPrimary, margin: '4px 0 2px' }}>
               {connectedCamerasCount > 0 ? 'Active Frame Inference' : 'Offline (No Camera Stream)'}
             </div>
-            <span style={{ fontSize: '11px', color: t.textMuted }}>
-              {connectedCamerasCount > 0 ? 'Real-time detection running' : 'Awaiting video feed'}
+            <span style={{ fontSize: '11px', color: connectedCamerasCount > 0 ? '#10B981' : t.textMuted, fontWeight: connectedCamerasCount > 0 ? 700 : 400 }}>
+              {connectedCamerasCount > 0 ? `Real-time detection (${totalLiveDetected} detected)` : 'Awaiting video feed'}
             </span>
           </div>
 
@@ -426,15 +469,15 @@ export default function AdminDashboard() {
           <div style={{ background: t.cardSubtle, padding: '12px 14px', borderRadius: '12px', border: `1px solid ${t.borderSoft}` }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: '11px', color: t.textSecondary, fontWeight: 700 }}>Verified Live Alerts</span>
-              <span style={{ fontSize: '10px', fontWeight: 800, padding: '2px 6px', borderRadius: '4px', background: 'rgba(148,163,184,0.15)', color: '#64748B' }}>
-                GREY: ZERO
+              <span style={{ fontSize: '10px', fontWeight: 800, padding: '2px 6px', borderRadius: '4px', background: verifiedLiveAlerts.length > 0 ? 'rgba(239,68,68,0.12)' : connectedCamerasCount > 0 ? 'rgba(16,185,129,0.1)' : 'rgba(148,163,184,0.15)', color: verifiedLiveAlerts.length > 0 ? '#EF4444' : connectedCamerasCount > 0 ? '#10B981' : '#64748B' }}>
+                {verifiedLiveAlerts.length > 0 ? `RED: ${verifiedLiveAlerts.length} ACTIVE` : connectedCamerasCount > 0 ? 'GREEN: NORMAL' : 'GREY: ZERO'}
               </span>
             </div>
             <div style={{ fontSize: '15px', fontWeight: 800, color: t.textPrimary, margin: '4px 0 2px' }}>
-              0 Verified Alerts
+              {verifiedLiveAlerts.length} Verified Alert{verifiedLiveAlerts.length === 1 ? '' : 's'}
             </div>
             <span style={{ fontSize: '11px', color: t.textMuted }}>
-              No critical surge from live feeds
+              {verifiedLiveAlerts.length > 0 ? `${verifiedLiveAlerts[0].location} (${verifiedLiveAlerts[0].current_count})` : 'No critical surge from live feeds'}
             </span>
           </div>
 
@@ -490,15 +533,15 @@ export default function AdminDashboard() {
           <div style={{ background: t.cardSubtle, padding: '12px 14px', borderRadius: '12px', border: `1px solid ${t.borderSoft}` }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: '11px', color: t.textSecondary, fontWeight: 700 }}>Last Telemetry Sync</span>
-              <span style={{ fontSize: '10px', fontWeight: 800, padding: '2px 6px', borderRadius: '4px', background: 'rgba(148,163,184,0.15)', color: '#64748B' }}>
-                STANDBY
+              <span style={{ fontSize: '10px', fontWeight: 800, padding: '2px 6px', borderRadius: '4px', background: connectedCamerasCount > 0 ? 'rgba(16,185,129,0.1)' : 'rgba(148,163,184,0.15)', color: connectedCamerasCount > 0 ? '#10B981' : '#64748B' }}>
+                {connectedCamerasCount > 0 ? 'LIVE SYNC' : 'STANDBY'}
               </span>
             </div>
             <div style={{ fontSize: '13px', fontWeight: 800, color: t.textPrimary, margin: '4px 0 2px' }}>
               {lastUpdated ? lastUpdated.toLocaleTimeString('en-IN') : 'None (Offline)'}
             </div>
-            <span style={{ fontSize: '11px', color: t.textMuted }}>
-              Waiting for live camera feed
+            <span style={{ fontSize: '11px', color: connectedCamerasCount > 0 ? '#10B981' : t.textMuted }}>
+              {connectedCamerasCount > 0 ? 'Streaming live telemetry (3s)' : 'Waiting for live camera feed'}
             </span>
           </div>
         </div>

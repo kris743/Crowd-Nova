@@ -80,6 +80,20 @@ const locationThresholds = {
 // state: 'NORMAL' | 'WARNING' | 'CRITICAL' | 'ACKNOWLEDGED' | 'RESOLVED'
 const locationStates = {}
 
+// Active live streams reported by AdminCrowd or telemetry heartbeats
+const activeStreams = {}
+const STREAM_TTL_MS = 12000
+
+function getActiveStreams() {
+  const now = Date.now()
+  for (const [camId, stream] of Object.entries(activeStreams)) {
+    if (now - stream.updated_at_ms > STREAM_TTL_MS) {
+      delete activeStreams[camId]
+    }
+  }
+  return Object.values(activeStreams)
+}
+
 function getLocationState(cameraId) {
   if (!locationStates[cameraId]) {
     locationStates[cameraId] = {
@@ -131,6 +145,16 @@ router.post('/telemetry', async (req, res) => {
     const count = parseInt(detected_count) || 0
     stateObj.lastCount = count
     stateObj.lastTelemetryTime = timestamp
+
+    activeStreams[camera_id] = {
+      camera_id,
+      status: 'online',
+      source_mode,
+      engine_mode: req.body.engine_mode || activeStreams[camera_id]?.engine_mode || 'yolo11',
+      detected_count: count,
+      timestamp,
+      updated_at_ms: Date.now()
+    }
 
     const now = Date.now()
     let eventAction = 'NOOP'
@@ -243,11 +267,64 @@ router.get('/active', (req, res) => {
   const activeAlerts = Object.values(locationStates)
     .filter(s => s.activeAlert && s.activeAlert.status !== 'RESOLVED')
     .map(s => s.activeAlert)
+  const streams = getActiveStreams()
 
   res.json({
     count: activeAlerts.length,
     alerts: activeAlerts,
+    activeCount: streams.length,
+    activeCameras: streams,
     history: alertHistory.slice(0, 20)
+  })
+})
+
+// ── 2A. CAMERA STREAM STATUS HEARTBEAT & LIVE STATUS ─────────────────────────
+router.post('/camera-status', async (req, res) => {
+  try {
+    const {
+      camera_id = 'CAM-RAMGHAT',
+      status = 'online',
+      engine_mode = 'yolo11',
+      detected_count
+    } = req.body
+
+    if (status === 'online') {
+      const prev = activeStreams[camera_id] || {}
+      activeStreams[camera_id] = {
+        camera_id,
+        status: 'online',
+        engine_mode,
+        detected_count: detected_count !== undefined ? (parseInt(detected_count) || 0) : (prev.detected_count || 0),
+        timestamp: new Date().toISOString(),
+        updated_at_ms: Date.now()
+      }
+    } else {
+      delete activeStreams[camera_id]
+    }
+
+    // Best-effort sync to Supabase cameras table
+    try {
+      await supabase.from('cameras').update({ status }).eq('camera_id', camera_id)
+    } catch {}
+
+    const streams = getActiveStreams()
+    res.json({ success: true, camera_id, status, activeCount: streams.length, activeCameras: streams })
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
+router.get('/live-status', (req, res) => {
+  const streams = getActiveStreams()
+  const activeAlerts = Object.values(locationStates)
+    .filter(s => s.activeAlert && s.activeAlert.status !== 'RESOLVED')
+    .map(s => s.activeAlert)
+
+  res.json({
+    activeCount: streams.length,
+    activeCameras: streams,
+    alertCount: activeAlerts.length,
+    alerts: activeAlerts
   })
 })
 

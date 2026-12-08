@@ -96,7 +96,10 @@ class HeatmapGenerator:
         # Only overlay where there's significant heat
         mask = heatmap > 0.05
         blended = frame.copy()
-        blended[mask] = cv2.addWeighted(frame[mask], 1 - alpha, colored[mask], alpha, 0)
+        if np.any(mask):
+            weighted = cv2.addWeighted(frame[mask], 1 - alpha, colored[mask], alpha, 0)
+            if weighted is not None:
+                blended[mask] = weighted.reshape(blended[mask].shape)
         return blended
 
     def reset(self):
